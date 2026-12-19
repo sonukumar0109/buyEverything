@@ -32,4 +32,9 @@ public class Order {
     private LocalDateTime createdAt;
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    @Column(unique = true)
+    private String razorpayOrderId;
+
+    private String razorpayPaymentId;
 }

@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Secure Payment</title>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe, #f8fafc);
+        }
+
+        .payment-card {
+            width: 350px;
+            padding: 35px;
+            background: white;
+            text-align: center;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px #0002;
+        }
+
+        .payment-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 40px;
+            background: #16a34a;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        button:hover {
+            transform: scale(1.04);
+            background: #15803d;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.65);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 1000;
+        }
+
+        .modal {
+            width: 350px;
+            padding: 35px;
+            background: white;
+            border-radius: 20px;
+            text-align: center;
+            animation: zoom .35s ease;
+        }
+
+        .amount {
+            font-size: 34px;
+            font-weight: bold;
+            color: #16a34a;
+            margin: 20px 0;
+        }
+
+        .cancel {
+            background: #64748b;
+            margin-top: 12px;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        @keyframes zoom {
+            from {
+                transform: scale(.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="payment-card">
+
+    <div class="payment-icon">💳</div>
+
+    <h2>Make a Payment</h2>
+
+    <p>Enter your user ID to pay for your cart</p>
+
+    <input
+            type="number"
+            id="userId"
+            placeholder="Enter User ID"
+            min="1"
+            step="1"
+    >
+
+    <button id="pay-button" onclick="openModal()">
+        Proceed to Pay →
+    </button>
+
+</div>
+
+
+<!-- PAYMENT CONFIRMATION MODAL -->
+
+<div class="overlay" id="paymentModal">
+
+    <div class="modal">
+
+        <div class="payment-icon">💰</div>
+
+        <h2>Confirm Payment</h2>
+
+        <p>Your cart total will be calculated securely</p>
+
+        <div class="amount" id="displayAmount">
+            Calculated from your cart
+        </div>
+
+        <p>The final amount will be shown in the Razorpay checkout.</p>
+
+        <button id="confirm-button" onclick="startPayment()">
+            🔒 Confirm & Pay
+        </button>
+
+        <button class="cancel" onclick="closeModal()">
+            Go Back
+        </button>
+
+        <div class="status" id="status"></div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    let selectedUserId = "";
+
+    function openModal() {
+
+        const userId = document.getElementById("userId").value.trim();
+        const parsedUserId = Number(userId);
+
+        if (!Number.isInteger(parsedUserId) || parsedUserId <= 0) {
+            alert("Please enter a valid user ID");
+            return;
+        }
+
+        selectedUserId = userId;
+
+        document.getElementById("displayAmount")
+            .innerText = "Calculated from your cart";
+
+        document.getElementById("paymentModal")
+            .style.display = "flex";
+
+        document.getElementById("status").innerText = "";
+    }
+
+    function closeModal() {
+
+        document.getElementById("paymentModal")
+            .style.display = "none";
+
+    }
+
+
+    // RAZORPAY INTEGRATION
+
+    async function startPayment() {
+
+        const confirmButton =
+            document.getElementById("confirm-button");
+
+        const status =
+            document.getElementById("status");
+
+        confirmButton.disabled = true;
+        status.innerText = "Creating your payment order...";
+
+        try {
+
+            const response = await fetch("/order", {
+                method: "POST",
+                headers: {
+                    "user_id": selectedUserId
+                }
+            });
+
+            if (!response.ok) {
+                const errorMessage = await response.text();
+                throw new Error(errorMessage
+                    || `Unable to create payment order (HTTP ${response.status})`);
+            }
+
+            const order = await response.json();
+
+            if (!order.orderId || !order.razorpayOrderId || !order.razorpayKey
+                || !order.amount || !order.currency) {
+                throw new Error("Invalid payment order response");
+            }
+
+            document.getElementById("displayAmount").innerText = "₹" +
+                (order.amount / 100).toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+            const options = {
+
+                key: order.razorpayKey,
+
+                amount: order.amount,
+
+                currency: order.currency,
+
+                name: "Your Company",
+
+                description: "Payment Transaction",
+
+                order_id: order.razorpayOrderId,
+
+                handler: async function (paymentResponse) {
+
+                    status.innerText = "Verifying payment...";
+
+                    // Send payment details to your backend
+                    // to verify the Razorpay signature.
+                    try {
+                        const verification = await fetch(
+                            "/order/verify-payment",
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "user_id": selectedUserId
+                                },
+                                body: JSON.stringify({
+                                    orderId: order.orderId,
+                                    razorpayOrderId:
+                                        paymentResponse.razorpay_order_id,
+                                    razorpayPaymentId:
+                                        paymentResponse.razorpay_payment_id,
+                                    razorpaySignature:
+                                        paymentResponse.razorpay_signature
+                                })
+                            }
+                        );
+
+                        if (!verification.ok) {
+                            throw new Error(await verification.text()
+                                || "Payment verification failed");
+                        }
+
+                        status.innerText =
+                            "Payment Successful! ID: " +
+                            paymentResponse.razorpay_payment_id;
+
+                        status.style.color = "green";
+
+                    } catch (error) {
+                        status.innerText =
+                            "Payment received. Verification pending. Please contact support.";
+                        status.style.color = "#b45309";
+                        console.error(error);
+                    } finally {
+                        confirmButton.disabled = false;
+                    }
+                },
+
+                modal: {
+                    ondismiss: function () {
+                        confirmButton.disabled = false;
+                        status.innerText = "Payment window closed.";
+                    }
+                },
+
+                theme: {
+                    color: "#16a34a"
+                }
+
+            };
+
+            const rzp = new Razorpay(options);
+
+            rzp.on("payment.failed", function (response) {
+                status.innerText =
+                    "Payment failed: " +
+                    (response.error.description || "Please try again.");
+
+                confirmButton.disabled = false;
+            });
+
+            rzp.open();
+
+        } catch (error) {
+
+            console.error(error);
+
+            status.innerText = error.message;
+            status.style.color = "red";
+
+            confirmButton.disabled = false;
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>
