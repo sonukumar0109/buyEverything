@@ -1,4 +1,4 @@
-					E-Commerce Backend System
+# 🚀 E-Commerce Project
 
 A backend application for an E-Commerce platform built using Java, Spring Boot, Spring Data JPA, Hibernate, PostgreSQL, Docker, and Microservices Architecture.
 
