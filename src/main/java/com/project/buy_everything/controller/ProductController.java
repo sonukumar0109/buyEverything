@@ -25,7 +25,7 @@ public class ProductController {
     @PostMapping("/create")
     public ResponseEntity<String> createProduct(@RequestBody ProductRequest productRequest) {
         if(productService.createProduct(productRequest)){
-            return ResponseEntity.ok("user Created Successfully");
+            return ResponseEntity.ok("Product Created Successfully");
         }
         return new ResponseEntity<>("Not Created", HttpStatus.NO_CONTENT);
     }
@@ -37,7 +37,7 @@ public class ProductController {
     @DeleteMapping("/{id}")
     public ResponseEntity<String>deleteProductById(@PathVariable Long id) {
         if(productService.deleteProduct(id)) {
-            return ResponseEntity.ok("deleted Successfully");
+            return ResponseEntity.ok("Product Deleted Successfully");
         }else {
             return ResponseEntity.ok("Not deleted");
         }

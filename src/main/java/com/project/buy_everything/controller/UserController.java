@@ -26,7 +26,7 @@ public class UserController {
     @PostMapping("/create")
     public ResponseEntity<String>createUser(@RequestBody UserRequest userRequest) {
         if(userService.createUser(userRequest)){
-            return ResponseEntity.ok("user Created Successfully");
+            return ResponseEntity.ok("User Created Successfully");
         }
         return new ResponseEntity<>("Not Created",HttpStatus.NO_CONTENT);
     }
@@ -34,7 +34,7 @@ public class UserController {
     @PutMapping("/update/{id}")
     public ResponseEntity<String> updateUser(@RequestBody UserRequest userRequest, @PathVariable Long id) {
         if(userService.updateUser(userRequest,id)){
-            return ResponseEntity.ok("user update Successfully");
+            return ResponseEntity.ok("User update Successfully");
         }else{
             return new ResponseEntity<>("Not updated",HttpStatus.NO_CONTENT);
         }
@@ -43,7 +43,7 @@ public class UserController {
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<String>deleteUser(@PathVariable Long id) {
         if(userService.deleteUserById(id)){
-            return ResponseEntity.ok("user deleted Successfully");
+            return ResponseEntity.ok("User deleted Successfully");
         }else {
             return new ResponseEntity<>("Not deleted",HttpStatus.NO_CONTENT);
         }

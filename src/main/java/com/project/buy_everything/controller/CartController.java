@@ -26,7 +26,7 @@ public class CartController {
     @PostMapping("/create")
     public ResponseEntity<String>addToCart(@RequestHeader("user_Id")String user_id, @RequestBody CartItemRequest request){
         if(!cartService.addToCart(user_id,request)){
-                return ResponseEntity.badRequest().body("Product out of stock");
+                return ResponseEntity.badRequest().body("Product is out of stock");
         }
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -34,7 +34,7 @@ public class CartController {
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<String>removeFromCart(@RequestHeader("user_Id")String user_id,@PathVariable Long id){
         if(!cartService.removeFromCart(user_id,id)){
-            return ResponseEntity.badRequest().body("nothing found in cart");
+            return ResponseEntity.badRequest().body("Nothing found in cart");
         }
         return ResponseEntity.status(HttpStatus.OK).build();
     }
